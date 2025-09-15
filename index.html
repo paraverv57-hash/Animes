@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reproductor de Capítulos</title>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      transition: background-color 0.5s ease;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      margin: 20px 0 5px;
+    }
+    #temporadaActual {
+      font-size: 1.2em;
+      font-weight: bold;
+      margin-bottom: 20px;
+      color: #ccc;
+    }
+    iframe {
+      width: 80%;
+      height: 500px;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+    }
+    .controls {
+      margin: 20px;
+    }
+    button, .controls select {
+      padding: 10px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .controls select {
+        font-size: 14px;
+        padding: 8px;
+    }
+    button {
+      background: #2196f3;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #1976d2;
+    }
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+      color: #999;
+    }
+
+    /* Estilos para la ruedita de configuración */
+    .settings-icon {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      cursor: pointer;
+      font-size: 30px;
+      color: #ccc;
+    }
+    .settings-icon:hover {
+      color: #fff;
+    }
+
+    /* Contenedor de colores */
+    .color-options {
+      position: absolute;
+      top: 60px;
+      right: 20px;
+      background-color: rgba(30, 30, 30, 0.95);
+      border-radius: 8px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+      z-index: 100;
+    }
+    .color-options.show {
+      display: flex;
+    }
+    .color-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 5px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.2s ease;
+    }
+    .color-box:hover {
+      border-color: #2196f3;
+    }
+    .color-box.selected {
+      border-color: #4CAF50;
+    }
+
+    /* Estilos para hacer la página responsive */
+    @media (max-width: 768px) {
+      .controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      iframe {
+        width: 95%;
+        height: 300px;
+      }
+    }
+
+    /* Estilos para el mensaje de carga */
+    .loader {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 20px;
+      z-index: 10;
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+
+  <h1>Ver Capítulos</h1>
+  <span id="temporadaActual"></span>
+
+  <div class="controls">
+    <button id="prevBtn" onclick="anterior()">⏮ Anterior</button>
+    <select id="capitulos" onchange="cambiarCapitulo(this.value)"></select>
+    <button id="nextBtn" onclick="siguiente()">Siguiente ⏭</button>
+    <button id="fullscreenBtn" onclick="irPantallaCompleta()">📺 Pantalla Completa</button>
+    <button id="shareBtn" onclick="compartirCapitulo()">🔗 Compartir</button> </div>
+  
+  <div id="loader" class="loader">Cargando...</div>
+  <iframe id="player" allowfullscreen></iframe>
+
+  <div class="settings-icon" onclick="toggleColorOptions()">
+    <i class="fas fa-cog"></i>
+  </div>
+
+  <div class="color-options" id="colorOptions">
+    </div>
+
+  <script>
+    const capitulos = {
+      "T1": {
+        1: "1KZhyOxhfXl59CEjDBlsPD1Eg0c6_2ouB",
+2: "1WNIiJZKUpJ6WV-5DLRlQTKCCSHZE1ZtN",
+3: "1LyUJ9F9168MUNTK5cLtzI9lNTHgRtOL0",
+4: "1Xfg41LLr6V4clpjc14HeR8VDxbOlkDkW",
+5: "18BqHnVfJmojpklSgIalIkfFH_YIRfIry",
+6: "1WH7AVnYMC2AFllQAvIzizQX1hSK4md0O",
+7: "1cF-h_u_yskBItYG3pZUZOwiGP1GZHIoW",
+8: "1VbsrLbPsePl5CoYeN2cbd-rDjFjoOLfF",
+9: "1dbQ6iK6SMRnJM8Osp17wFaBI14WzEU9h",
+10: "19-5e4HSl6zbGahTda-nhAu4saao9Hltc",
+11: "1Vc62FDt40yxvGbHqfx-VWqFy_FHH3ZE-",
+12: "12FwXQXdDXCcyND1_ksSKZ-e0I0zGiY22",
+13: "15ljgX2ahn8hcyvA_MKB_0t6u6C9LOwIU",
+14: "1aWZovRbOvakq4w_RzC96WLmkgJw1T40g",
+15: "17EZznnkYtOnShWaNd7Wv05rDc1OZwkoo",
+16: "1_Ho0_O3B5FnSsAl1AKGoKshdIXvwX9p-",
+17: "1ywxsR8h2x2p1JRdvLuHm6ZVst9ZloRn8",
+18: "1HT1_OEvJika7zXuw5r5C289jdIe-8gvH",
+19: "1ryNpGH3kAeV09m3mbPIk6u4zQbBFDLOs",
+20: "1ItfSXr0cN6X2hlFBTUUy7ueUkmvMqlB6",
+21: "1h7f-FwckZsXE27F82P8FGOiweqrwa5bY",
+22: "1iBvZsC0zvzUQlMwDYX98d4pTC0-drvRb",
+23: "1UYB4wWKkeEpovBxtyJD4K1BckEUANhbr",
+24: "1ARlplQ72-XWFnQz29-WzLL-gu3PbNOFF",
+
+      }
+    };
+
+    const select = document.getElementById("capitulos");
+    const player = document.getElementById("player");
+    const body = document.body;
+    const colorOptionsContainer = document.getElementById("colorOptions");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const loader = document.getElementById("loader");
+    const temporadaActualSpan = document.getElementById("temporadaActual");
+
+    const darkColors = [
+      "#111111",
+      "#1A1A1A",
+      "#282828",
+      "#0F1A1A",
+      "#1A0F1A",
+      "#1A1A0F",
+    ];
+
+    function llenarSelector() {
+      select.innerHTML = '';
+      const temporadas = Object.keys(capitulos);
+      temporadas.forEach(tempKey => {
+        const optgroup = document.createElement("optgroup");
+        optgroup.label = `Temporada ${tempKey.replace("T", "")}`;
+        const caps = Object.keys(capitulos[tempKey]);
+        caps.forEach(capKey => {
+          const opt = document.createElement("option");
+          opt.textContent = `Temporada ${tempKey.replace("T", "")} - Capítulo ${capKey}`;
+          opt.value = `${tempKey}-${capKey}`;
+          optgroup.appendChild(opt);
+        });
+        select.appendChild(optgroup);
+      });
+    }
+
+    function showLoader() {
+      loader.style.display = 'block';
+      player.style.opacity = '0';
+    }
+
+    function hideLoader() {
+      loader.style.display = 'none';
+      player.style.opacity = '1';
+    }
+
+    function cambiarCapitulo(key) {
+      showLoader();
+      const [temp, num] = key.split("-");
+      const videoId = capitulos[temp][num];
+      player.src = `https://drive.google.com/file/d/${videoId}/preview`;
+      select.value = key;
+      actualizarBotones();
+      localStorage.setItem('ultimoCapitulo', key);
+
+      const temporadaNum = temp.replace("T", "");
+      temporadaActualSpan.textContent = `Temporada ${temporadaNum}`;
+    }
+    
+    // Nueva función para compartir
+    async function compartirCapitulo() {
+      const selectedKey = select.value;
+      const [temp, num] = selectedKey.split("-");
+      const titulo = `Capítulo ${num} de la Temporada ${temp.replace("T", "")}`;
+      const url = window.location.href; // Obtiene la URL de la página actual
+
+      // Usa la API de compartir si está disponible
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: titulo,
+            text: `¡Mira el ${titulo} en mi sitio web!`,
+            url: url
+          });
+          console.log('Contenido compartido con éxito');
+        } catch (error) {
+          console.error('Error al compartir:', error);
+        }
+      } else {
+        // Fallback para navegadores que no admiten la API de compartir
+        // Copia la URL al portapapeles
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        alert('Enlace copiado al portapapeles');
+      }
+    }
+
+
+    function obtenerKeysPlanos() {
+      const keysPlanos = [];
+      Object.keys(capitulos).forEach(tempKey => {
+        Object.keys(capitulos[tempKey]).forEach(capKey => {
+          keysPlanos.push(`${tempKey}-${capKey}`);
+        });
+      });
+      return keysPlanos;
+    }
+
+    function anterior() {
+      const keys = obtenerKeysPlanos();
+      let idx = keys.indexOf(select.value);
+      if (idx > 0) {
+        cambiarCapitulo(keys[idx - 1]);
+      }
+    }
+
+    function siguiente() {
+      const keys = obtenerKeysPlanos();
+      let idx = keys.indexOf(select.value);
+      if (idx < keys.length - 1) {
+        cambiarCapitulo(keys[idx + 1]);
+      }
+    }
+
+    function actualizarBotones() {
+      const keys = obtenerKeysPlanos();
+      const idx = keys.indexOf(select.value);
+      prevBtn.disabled = (idx === 0);
+      nextBtn.disabled = (idx === keys.length - 1);
+    }
+
+    function irPantallaCompleta() {
+      const element = document.getElementById("player");
+      if (element.requestFullscreen) {
+        element.requestFullscreen();
+      } else if (element.webkitRequestFullscreen) {
+        element.webkitRequestFullscreen();
+      } else if (element.msRequestFullscreen) {
+        element.msRequestFullscreen();
+      }
+    }
+
+    function initializeColorPickers() {
+      darkColors.forEach(color => {
+        const colorBox = document.createElement("div");
+        colorBox.className = "color-box";
+        colorBox.style.backgroundColor = color;
+        colorBox.dataset.color = color;
+
+        if (body.style.backgroundColor === color || (body.style.backgroundColor === "" && color === darkColors[0])) {
+            colorBox.classList.add("selected");
+        }
+
+        colorBox.addEventListener('click', () => {
+          body.style.backgroundColor = color;
+          document.querySelectorAll('.color-box').forEach(box => box.classList.remove('selected'));
+          colorBox.classList.add('selected');
+          localStorage.setItem('colorFondo', color);
+        });
+        colorOptionsContainer.appendChild(colorBox);
+      });
+    }
+
+    function toggleColorOptions() {
+      colorOptionsContainer.classList.toggle("show");
+    }
+
+    document.addEventListener('click', (event) => {
+      const isClickInsideSettings = event.target.closest('.settings-icon') || event.target.closest('.color-options');
+      if (!isClickInsideSettings && colorOptionsContainer.classList.contains('show')) {
+        colorOptionsContainer.classList.remove("show");
+      }
+    });
+
+    player.onload = hideLoader;
+
+    llenarSelector();
+    const ultimoCapitulo = localStorage.getItem('ultimoCapitulo');
+    const colorGuardado = localStorage.getItem('colorFondo');
+
+    if (colorGuardado) {
+      body.style.backgroundColor = colorGuardado;
+    }
+
+    const keys = obtenerKeysPlanos();
+    if (ultimoCapitulo && keys.includes(ultimoCapitulo)) {
+      cambiarCapitulo(ultimoCapitulo);
+    } else {
+      cambiarCapitulo(keys[0]);
+    }
+    
+    initializeColorPickers();
+  </script>
+
+</body>
+</html>
